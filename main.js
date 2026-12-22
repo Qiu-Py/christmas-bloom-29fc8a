@@ -33,8 +33,8 @@ const gestureDialog = document.querySelector('#gesture-dialog');
 const wishField = document.querySelector('#wish-text');
 const wishNote = document.querySelector('#wish-note');
 const themes = [
-  ['evergreen', '圣诞松绿'], ['champagne', '香槟暖金'],
-  ['aurora', '极光冰蓝'], ['noel', '浆果绯红'],
+  ['noel', '圣诞彩灯'], ['champagne', '香槟暖金'],
+  ['aurora', '极光冰蓝'], ['evergreen', '圣诞松绿'],
 ];
 const sound = createSoundscape();
 const handLines = [
@@ -405,7 +405,7 @@ for (const event of ['pointerleave', 'pointercancel']) world.addEventListener(ev
 window.addEventListener('scroll', () => { pointerBounds = null; }, { capture: true, passive: true });
 
 function loadGraphics() {
-  graphicsModule ??= import('./particles.js?v=gift-1');
+  graphicsModule ??= import('./particles.js?v=gift-2');
   return graphicsModule;
 }
 

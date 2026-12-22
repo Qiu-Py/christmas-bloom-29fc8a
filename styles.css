@@ -536,14 +536,36 @@ body:has(.cover:not([hidden])) { overflow: hidden; }
   --stage-accent-2: #c9b3e4;
 }
 .experience[data-theme="noel"] {
-  --stage-base: #201014;
-  --stage-glow: #694637;
-  --stage-edge: #46202c;
-  --stage-warm: #62451c;
-  --stage-chip: #301b20;
-  --stage-accent: #f5ca9d;
-  --stage-accent-2: #e6a1a0;
+  --stage-base: #37070e;
+  --stage-glow: #a71a20;
+  --stage-edge: #69111b;
+  --stage-warm: #d32b17;
+  --stage-chip: #52121c;
+  --stage-accent: #ffdd98;
+  --stage-accent-2: #ffad93;
+  background:
+    radial-gradient(ellipse at 54% 96%, #ee35186e 0%, transparent 58%),
+    radial-gradient(ellipse at 52% 38%, #991c29 0%, #74111e 32%, transparent 68%),
+    linear-gradient(147deg, #4a0b16, #360610 66%, #680e17);
 }
+.experience[data-theme="noel"] .orbital { opacity: .43; }
+.experience[data-theme="noel"] .scene-atmosphere {
+  background:
+    radial-gradient(circle, #ffae5d8a 0 1px, transparent 2px) 25px 57px / 211px 203px,
+    radial-gradient(circle, #ffdc976b 0 .65px, transparent 1.6px) 15px 11px / 119px 137px;
+  border-color: #ffd59435;
+  mask-image: radial-gradient(ellipse at 53% 45%, transparent 15%, black 70%);
+}
+.experience[data-theme="noel"] .world::before {
+  background:
+    radial-gradient(ellipse at 50% 91%, #ff8e4d32, transparent 48%),
+    radial-gradient(ellipse at 51% 47%, #c1252c8a, #a21c2960 45%, transparent 69%);
+}
+.experience[data-theme="noel"] .world[data-state="bloom"]::before {
+  background: radial-gradient(ellipse at 51% 49%, #f05b4050, #9e1d414d 48%, transparent 72%);
+}
+.experience[data-theme="noel"] .brand-icon { box-shadow: inset 0 0 12px #fb945125; }
+.experience[data-theme="noel"] .intro-hint { color: #fee1c7; }
 .experience::before {
   background: linear-gradient(90deg, color-mix(in srgb, var(--stage-base), transparent 4%) 0%, transparent 36%, transparent 76%, color-mix(in srgb, var(--stage-base), transparent 25%) 100%);
 }

@@ -36,13 +36,28 @@ const palette = {
   evergreen: [0x16724e, 0x8be3a5, 0xffc867, 0xf96d64, 0xffffff],
   champagne: [0x63513c, 0xdcd098, 0xffd480, 0xdd9c6f, 0xffdfaa],
   aurora: [0x2353a2, 0x99f5e5, 0xc3b4ff, 0x9caaff, 0xa6c9ff],
-  noel: [0x255839, 0x9cdb7a, 0xffbf57, 0xff516c, 0xff987f]
+  noel: [0x9c1909, 0xffa02c, 0xffcc76, 0xff213e, 0xff987f]
 };
+const baubleColors = [0xff3514, 0xffd633, 0xff1460, 0x27a9ff, 0xff791c, 0xffe26b, 0xed1024, 0xff54b1].map(color);
 const paletteVectors = (name) => palette[name].map((hex) => new THREE.Vector3(...color(hex)));
 
-function firPoint(limit, random) {
+function treeWidth(t) {
+  return 1.77 * (1 - t) ** .79 * (1 - .08 * t);
+}
+
+function firPoint(limit, random, index) {
   const jitter = () => random() - 0.5;
-  const width = (t) => 1.67 * (1 - t) ** 0.88;
+  if (index < 48) {
+    const height = .065 + .87 * (index / 48) ** 1.40;
+    const distance = treeWidth(height) * (.78 + index % 6 * .041);
+    const turn = index * 2.39996323 + 1.7;
+    return {
+      position: [Math.cos(turn) * distance, FIR_BASE + height * FIR_HEIGHT, Math.sin(turn) * distance],
+      tint: baubleColors[(index * 5 + Math.floor(index / 8)) % baubleColors.length],
+      size: (2.12 + (index % 5) * .75) * (1.05 - height * .32),
+      alpha: .99, glint: .3, material: 5
+    };
+  }
 
   if (limit > 0.978) {
     const angle = random() * TAU;
@@ -54,58 +69,82 @@ function firPoint(limit, random) {
     };
   }
 
-  if (limit > 0.861) {
-    const t = .015 + .967 * random() ** 1.15;
-    const strand = random();
-    const angle = t * TAU * 5.65 + 0.34 + jitter() * 0.085 + (strand > 0.74 ? -0.29 : 0);
-    const r = width(t) * (1.014 + jitter() * 0.046 + Math.sin(angle * 2.3) * .032);
-    const flare = strand > 0.69 && random() < 0.22;
-    const bead = Math.sin(angle * 7.5) * 0.5 + 0.5;
+  if (limit > 0.817) {
+    const t = .035 + .937 * random() ** 1.18;
+    const strand = Math.floor(random() * 8);
+    const lane = (strand - 3.5) / 3.5;
+    const angle = t * TAU * 4.12 + 0.32 + lane * .19 + jitter() * .031;
+    const radius = treeWidth(t) * (1.022 + lane * .078 + jitter() * .047 + Math.sin(angle * 2.36) * .044);
+    const flare = random() < .09;
+    const edge = Math.abs(lane);
     return {
-      position: [Math.cos(angle) * r, FIR_BASE + t * FIR_HEIGHT + 0.105 + jitter() * 0.052 + (strand > .74 ? -.055 : 0), Math.sin(angle) * r],
-      tint: mixColor(amber, cream, 0.3 + bead * 0.54),
-      size: flare ? 4.3 + 2.45 * random() : .86 + random() * 1.07 + bead * 0.63,
-      alpha: flare ? 0.9 : 0.62 + bead * 0.27,
+      position: [Math.cos(angle) * radius, FIR_BASE + t * FIR_HEIGHT + .09 + lane * (.076 - .034 * t) + jitter() * .056, Math.sin(angle) * radius],
+      tint: mixColor(amber, cream, .60 + .35 * random()),
+      size: flare ? 3.9 + 2.12 * random() : 1.24 + random() * 1.36 - edge * .30,
+      alpha: flare ? .96 : .63 - edge * .31 + random() * .21,
       glint: flare ? 0.86 + random() * 0.14 : 0.18,
+      material: 4
+    };
+  }
+
+  if (limit > 0.781) {
+    const ornament = Math.floor(random() * 47);
+    const t = .075 + .836 * (ornament / 47) ** 1.36;
+    const angle = ornament * 2.39996323 + .14;
+    const r = treeWidth(t) * (.79 + (ornament % 5) * .040);
+    const radius = (.057 + ornament % 5 * .0070) * (1.12 - t * .43);
+    const azimuth = random() * TAU;
+    const z = jitter() * 2;
+    const radial = Math.sqrt(1 - z * z);
+    const dx = Math.cos(azimuth) * radial;
+    const dy = Math.sin(azimuth) * radial;
+    const light = clamp(.48 * dy - .34 * dx + .46 * z + .34);
+    const surface = .75 + random() * .24;
+    const tint = ornament % 3 !== 2 ? crimson : amber;
+    return {
+      position: [Math.cos(angle) * r + dx * radius * surface,
+        FIR_BASE + t * FIR_HEIGHT + dy * radius * surface, Math.sin(angle) * r + z * radius * surface],
+      tint: mixColor(tint, cream, light ** 2 * .96),
+      size: 2.00 + random() * 1.17 + light ** 2 * 1.62,
+      alpha: .30 + light * .66,
+      glint: light ** 4 * .75,
+      material: ornament % 3 !== 2 ? 2 : 1
+    };
+  }
+
+  const layer = Math.min(15, Math.floor(random() ** 1.22 * 16));
+  const t = layer / 16;
+  const branches = 24 - Math.floor(layer * .91);
+  const branch = Math.floor(random() * branches);
+  const limb = Math.floor(random() * 7);
+  const reach = .23 + .77 * random() ** .70;
+  const whorl = branch / branches * TAU + layer * .71 + .073 * Math.sin(branch * 2.77 + layer * .83);
+  const scatter = (limb / 6 - .5) * (.35 * Math.sin(Math.PI * reach)) + jitter() * (.14 - reach * .086);
+  const angle = whorl + scatter;
+  const branchReach = .89 + .08 * Math.sin(branch * 3.51 + layer * 2.19) + .065 * Math.cos(branch * .97 + layer * 1.88);
+  const r = treeWidth(t) * reach * branchReach - Math.abs(limb - 3) * .026 * reach;
+  const branchRise = .155 + .14 * Math.sin(branch * 4.87 + layer * .89);
+  const y = FIR_BASE + FIR_HEIGHT * t + branchRise * (1 - reach ** 2)
+    + reach * (.040 + Math.sin(branch * 6.29 + layer * .69) * .139) + jitter() * (.31 - reach * .21);
+  const brightness = .10 + reach * .57 + random() * .30;
+  const light = limit > .635 && random() > .46;
+  if (light) {
+    const flare = random() > .78;
+    return {
+      position: [Math.cos(angle) * r * 1.02, y + .02, Math.sin(angle) * r * 1.02],
+      tint: mixColor(amber, cream, .37 + random() * .50),
+      size: flare ? 3.62 + random() * 1.55 : 1.12 + random() * 1.55,
+      alpha: flare ? .94 : .48 + random() * .34,
+      glint: flare ? .92 : .24,
       material: 1
     };
   }
-
-  if (limit > 0.805) {
-    const ornament = Math.floor(random() * 78);
-    const t = .057 + .88 * (ornament / 78) ** 1.5;
-    const angle = ornament * 2.39996323 + jitter() * 0.05;
-    const r = width(t) * (0.86 + (ornament % 5) * 0.027 + jitter() * .035);
-    const tint = ornament % 3 === 0 ? mixColor(crimson, cream, 0.33) : mint;
-    const glint = random();
-    return {
-      position: [Math.cos(angle) * r, FIR_BASE + t * FIR_HEIGHT + jitter() * 0.095, Math.sin(angle) * r],
-      tint: mixColor(tint, cream, random() * 0.54),
-      size: 1.24 + glint ** 2.8 * 4.15,
-      alpha: 0.36 + glint * 0.41,
-      glint: glint > 0.73 ? 0.55 + glint * 0.43 : 0.21,
-      material: ornament % 3 === 0 ? 2 : 1
-    };
-  }
-
-  const layer = Math.min(12, Math.floor(random() ** 1.13 * 13));
-  const t = layer / 13;
-  const branches = 26 - layer;
-  const branch = Math.floor(random() * branches);
-  const reach = .12 + .88 * random() ** .56;
-  const reachMin = reach + jitter() * 0.092;
-  const whorl = branch / branches * TAU + layer * .63;
-  const angle = whorl + jitter() * (0.28 - reach * 0.19);
-  const r = width(t) * reachMin * (0.88 + 0.11 * Math.sin(whorl * 3 + layer * 0.52) + (layer % 3 === 0 ? 0.075 : 0));
-  const y = FIR_BASE + FIR_HEIGHT * t + (1 - reach) ** 1.22 * .39 - reach ** 2 * .085 + jitter() * (.30 - reach * .19);
-  const brightness = 0.21 + reach * 0.44 + random() * 0.35;
-  const light = random() < 0.14 + reach * .06;
   return {
     position: [Math.cos(angle) * r, y, Math.sin(angle) * r],
-    tint: light ? mixColor(pine, mint, brightness) : mixColor(evergreen, pine, brightness),
-    size: 1.42 + random() ** 2 * (light ? 1.50 : .97),
-    alpha: 0.34 + brightness * 0.5,
-    glint: light ? 0.22 : 0.02,
+    tint: mixColor(evergreen, reach > .72 ? mint : pine, brightness),
+    size: 1.59 + random() ** 2 * (reach > .80 ? 1.46 : 1.20),
+    alpha: .31 + brightness * .59,
+    glint: reach > .79 ? .13 : .026,
     material: 0
   };
 }
@@ -171,7 +210,7 @@ function makeGeometry(count) {
 
   for (let index = 0; index < count; index++) {
     // Spread all particle kinds evenly through the buffer so reducing the draw range preserves the design.
-    const fir = firPoint((index * 0.61803398875) % 1, firRandom);
+    const fir = firPoint((index * 0.61803398875) % 1, firRandom, index);
     const flower = flowerPoint(bloomRandom);
     position.set(fir.position, index * 3);
     bloom.set(flower.position, index * 3);
@@ -179,7 +218,7 @@ function makeGeometry(count) {
       firColor[index * 4 + channel] = Math.round(fir.tint[channel] * 255);
       bloomColor[index * 3 + channel] = Math.round(flower.tint[channel] * 255);
     }
-    firColor[index * 4 + 3] = fir.material * 85;
+    firColor[index * 4 + 3] = fir.material * 51;
     bloomStyle.set([flower.size * 31.875, flower.alpha * 255, flower.glint * 255], index * 3);
     style.set([fir.size * 31.875, fir.alpha * 255, fir.glint * 255], index * 3);
     const angle = styleRandom() * TAU;
@@ -201,11 +240,12 @@ const particleVertex = `
   uniform float uSpread, uBloomFit, uPixelRatio, uHand, uSwirl, uDensityGain;
   uniform vec2 uFinger, uFirTurn, uBloomTurn, uBloomTilt, uWind, uShimmer, uClipScale;
   uniform vec3 uNeedleLow, uNeedleHigh, uMetal, uOrnament, uBloomTint;
+  uniform float uFestive;
   attribute vec3 aBloom, aBloomColor, aBloomStyle, aStyle;
   attribute vec4 aFirColor;
   attribute vec2 aPhase;
   varying vec3 vColor;
-  varying float vAlpha, vGlint;
+  varying float vAlpha, vGlint, vBauble;
 
   vec2 turn(vec2 p, vec2 basis) {
     return vec2(basis.x * p.x - basis.y * p.y, basis.y * p.x + basis.x * p.y);
@@ -223,20 +263,25 @@ const particleVertex = `
     p += delta * hover * (0.34 + 0.16 * uSpread);
 
     float shimmer = 0.82 + 0.18 * dot(aPhase, uShimmer);
-    float front = clamp(0.85 + fir.y * 0.24, 0.47, 1.12);
+    float front = clamp(0.87 + fir.y * 0.22, 0.47, 1.15);
     float role = aFirColor.w;
     float needle = clamp((aFirColor.g - 0.38) * 1.78, 0.0, 1.0);
     vec3 firTint = mix(uNeedleLow, uNeedleHigh, needle);
     vec3 metalTint = mix(uMetal, vec3(1.0, 0.96, 0.82), aFirColor.b * 0.38);
     vec3 ornamentTint = mix(uOrnament, vec3(1.0, 0.93, 0.79), aFirColor.g * 0.38);
-    firTint = mix(firTint, metalTint, step(0.16, role));
-    firTint = mix(firTint, ornamentTint, step(0.50, role));
-    firTint = mix(firTint, aFirColor.rgb, step(0.84, role));
-    vec3 flowerTint = aBloomColor * (0.50 + uBloomTint * 0.50);
+    firTint = mix(firTint, metalTint, step(.10, role));
+    firTint = mix(firTint, ornamentTint, step(.30, role));
+    firTint = mix(firTint, aFirColor.rgb * (1.0 - uFestive * vec3(0.0, .54, .58)), step(.50, role));
+    firTint = mix(firTint, mix(metalTint, vec3(1.0, .96, .89), .82), step(.70, role));
+    float heroBauble = step(.90, role) * (1.0 - smoothstep(.16, .64, uSpread));
+    firTint = mix(firTint, aFirColor.rgb, heroBauble * (.49 + .51 * uFestive));
+    vec3 flowerTint = min(vec3(1.0), aBloomColor * (0.61 + uBloomTint * 0.61));
     vColor = mix(firTint, flowerTint, uSpread) + hover * vec3(0.34, 0.24, 0.13);
-    vAlpha = min(1.0, (mix(aStyle.y * front, aBloomStyle.y, uSpread) * shimmer + hover * 0.10) * uDensityGain);
+    float extraLight = (1.0 - step(.10, role)) * uFestive * .17;
+    vAlpha = min(1.0, (mix((aStyle.y + extraLight) * front, aBloomStyle.y, uSpread) * shimmer + hover * 0.10) * uDensityGain);
     vGlint = mix(aStyle.z, aBloomStyle.z, uSpread);
-    float size = mix(aStyle.x, aBloomStyle.x, uSpread) * 8.0;
+    vBauble = heroBauble;
+    float size = mix(aStyle.x, aBloomStyle.x, uSpread) * 8.0 + heroBauble * aStyle.x * (16.0 + 14.0 * uFestive);
     gl_PointSize = max(1.0, (size * (0.96 + shimmer * 0.16 + hover * 0.42) + vGlint * 2.125 * uSwirl) * uPixelRatio);
     gl_Position = vec4(p * uClipScale, 0.0, 1.0);
   }
@@ -245,10 +290,21 @@ const particleVertex = `
 const pointFragment = `
   uniform sampler2D uPointSprite;
   varying vec3 vColor;
-  varying float vAlpha, vGlint;
+  varying float vAlpha, vGlint, vBauble;
   void main() {
     vec3 stamp = texture2D(uPointSprite, gl_PointCoord).rgb;
-    gl_FragColor = vec4(mix(vColor, vec3(1.0, 0.96, 0.83), stamp.b * vGlint), vAlpha * (stamp.r + stamp.g * vGlint));
+    vec3 tint = mix(vColor, vec3(1.0, 0.96, 0.83), stamp.b * vGlint);
+    float opacity = stamp.r + stamp.g * vGlint;
+    if (vBauble > .15) {
+      vec2 uv = gl_PointCoord * 2.0 - 1.0;
+      float radius2 = dot(uv, uv);
+      float sphere = (1.0 - smoothstep(.68, .87, radius2));
+      float highlight = 1.0 - smoothstep(.0, .28, length(uv + vec2(.30, .32)));
+      vec3 enamel = vColor * (.74 + .26 * (1.0 - radius2)) + highlight * vec3(.33, .29, .23);
+      tint = mix(tint, enamel, vBauble);
+      opacity = mix(opacity, sphere * .94 + stamp.r * .13, vBauble);
+    }
+    gl_FragColor = vec4(tint, vAlpha * opacity);
   }
 `;
 
@@ -279,7 +335,7 @@ const snowVertex = `
   uniform float uTime, uPixelRatio;
   attribute vec3 aMotion, aTint;
   varying vec3 vColor;
-  varying float vAlpha, vGlint;
+  varying float vAlpha, vGlint, vBauble;
   void main() {
     float stars = 1.0 - step(0.0, aMotion.x);
     float y = mix(mod(position.y + 1.0 - uTime * (0.025 + aMotion.x * 0.043), 2.0) - 1.0, position.y, stars);
@@ -291,6 +347,69 @@ const snowVertex = `
     float twinkle = 0.70 + 0.30 * sin(uTime * (0.76 + stars * 0.84) + aMotion.x * 13.0);
     vAlpha = edge * aMotion.z * mix(twinkle, twinkle * twinkle, stars);
     vGlint = stars * 0.85;
+    vBauble = 0.0;
+  }
+`;
+
+function makeRibbon() {
+  const positions = [];
+  const strand = [];
+  const indices = [];
+  const segments = 360;
+  const ribbons = 7;
+  for (let lane = 0; lane < ribbons; lane++) {
+    const offset = (lane / (ribbons - 1) - .5) * 2;
+    const first = positions.length / 3;
+    for (let index = 0; index <= segments; index++) {
+      const progress = index / segments;
+      const t = .040 + progress * .922;
+      const wave = Math.sin(progress * 25 + lane * .64);
+      const angle = t * TAU * 4.12 + .32 + offset * .16 + wave * .036;
+      const width = treeWidth(t) * (1.043 + offset * .052 + Math.sin(angle * 2.36) * .046 + wave * .020);
+      const y = FIR_BASE + t * FIR_HEIGHT + .09 + offset * (.098 - .032 * t) + wave * .030;
+      const thickness = (.010 + .012 * Math.abs(offset)) * (1 - .51 * t);
+      positions.push(Math.cos(angle) * width, y - thickness, Math.sin(angle) * width);
+      positions.push(Math.cos(angle) * width, y + thickness, Math.sin(angle) * width);
+      strand.push(-1, progress, offset, 1, progress, offset);
+      if (index < segments) {
+        const i = first + index * 2;
+        indices.push(i, i + 1, i + 2, i + 1, i + 3, i + 2);
+      }
+    }
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setAttribute('aStrand', new THREE.Float32BufferAttribute(strand, 3));
+  geometry.setIndex(indices);
+  return geometry;
+}
+
+const ribbonVertex = `
+  uniform vec2 uFirTurn, uClipScale;
+  attribute vec3 aStrand;
+  varying vec3 vStrand;
+  varying float vFacing;
+  void main() {
+    float x = uFirTurn.x * position.x - uFirTurn.y * position.z;
+    float z = uFirTurn.y * position.x + uFirTurn.x * position.z;
+    gl_Position = vec4(vec2(x, position.y - z * .135) * uClipScale, 0.0, 1.0);
+    vStrand = aStrand;
+    vFacing = clamp(.64 + z * .33, .24, 1.0);
+  }
+`;
+
+const ribbonFragment = `
+  uniform vec3 uMetal;
+  uniform float uFestive, uSpread;
+  varying vec3 vStrand;
+  varying float vFacing;
+  void main() {
+    float distance = abs(vStrand.x);
+    float edge = 1.0 - smoothstep(.02, 1.0, distance);
+    float ends = smoothstep(0.0, .04, vStrand.y) * (1.0 - smoothstep(.91, 1.0, vStrand.y));
+    float opacity = ((.32 + .49 * uFestive) - abs(vStrand.z) * .16) * edge * ends * vFacing;
+    vec3 silk = mix(uMetal, vec3(1.0, .95, .89), .63 + uFestive * .27);
+    gl_FragColor = vec4(silk, opacity * (1.0 - smoothstep(.02, .64, uSpread)));
   }
 `;
 
@@ -367,9 +486,10 @@ const effectVertex = `
   attribute vec4 aStyle;
   attribute vec3 aTint;
   varying vec3 vColor;
-  varying float vAlpha, vGlint;
+  varying float vAlpha, vGlint, vBauble;
 
   void main() {
+    vBauble = 0.0;
     float time = uElapsed - aStyle.x;
     if (time < 0.0 || time >= aStyle.y) {
       vColor = vec3(0.0);
@@ -442,27 +562,52 @@ function pointStamp(x, y) {
   return [disk, ray * (1 - smoothstep(0.72, 1, radius)) * 0.32, Math.exp(-13 * radius ** 2) * 0.43, 1];
 }
 
+const starPoints = Array.from({ length: 10 }, (_, index) => {
+  const angle = Math.PI / 2 + index * Math.PI / 5;
+  const radius = index % 2 === 0 ? .483 : .204;
+  return [Math.cos(angle) * radius, Math.sin(angle) * radius];
+});
+
 function starStamp(x, y) {
   const radius = Math.hypot(x, y);
   const ax = Math.abs(x);
   const ay = Math.abs(y);
-  const halo = Math.exp(-8.5 * radius ** 2) * 0.48 + Math.exp(-33 * radius ** 2) * 0.23;
-  const star = 1 - smoothstep(0.53, 0.58, (Math.sqrt(0.99 * ax) + Math.sqrt(0.73 * ay)) / 0.95);
-  const rays = Math.max(Math.exp(-125 * ax - 5.4 * ay), Math.exp(-125 * ay - 5.8 * ax));
-  const diagonalA = Math.abs(x + y) * Math.SQRT1_2;
-  const diagonalB = Math.abs(x - y) * Math.SQRT1_2;
-  const crossRay = Math.exp(-90 * Math.min(diagonalA, diagonalB) - 9 * Math.max(diagonalA, diagonalB));
-  const light = clamp(star + rays * 0.89);
-  const opacity = (halo + 0.62 * star + 0.4 * rays + 0.14 * crossRay) * (1 - smoothstep(0.75, 1, radius));
-  return [0.98 + 0.02 * light, 0.61 + 0.33 * light, 0.25 + 0.44 * light, opacity];
+  let closest = 1;
+  let jewel = 1;
+  let inside = false;
+  for (let index = 0; index < starPoints.length; index++) {
+    const [x0, y0] = starPoints[index];
+    const [x1, y1] = starPoints[(index + 1) % starPoints.length];
+    const dx = x1 - x0;
+    const dy = y1 - y0;
+    const px = x - x0;
+    const py = y - y0;
+    if ((y0 > y) !== (y1 > y) && x < x0 + py * dx / dy) inside = !inside;
+    const t = clamp((px * dx + py * dy) / (dx * dx + dy * dy));
+    const dot = Math.round(t * 7) / 7;
+    closest = Math.min(closest, Math.hypot(px - t * dx, py - t * dy));
+    jewel = Math.min(jewel, Math.hypot(px - dot * dx, py - dot * dy));
+  }
+  const halo = Math.exp(-6.9 * radius ** 2) * .28 + Math.exp(-28 * radius ** 2) * .29;
+  const line = Math.exp(-157 * closest) * .70;
+  const diamonds = Math.exp(-190 * jewel) * 1.15;
+  const silhouette = inside ? .09 + .24 * Math.exp(-16 * radius * radius) : 0;
+  const rays = Math.max(Math.exp(-104 * ax - 6.4 * ay), Math.exp(-104 * ay - 5.8 * ax)) * .39;
+  const light = clamp(line + diamonds + rays * .6 + silhouette);
+  const opacity = (halo + line + diamonds + silhouette + rays) * (1 - smoothstep(.72, 1, radius));
+  return [1, .58 + .38 * light, .21 + .63 * light, opacity];
 }
 
 function groundStamp(x, y) {
   const radius = Math.hypot(x, y);
-  const haze = Math.exp(-4.8 * radius ** 2) * 0.13;
-  const ringA = Math.exp(-80 * Math.abs(radius - 0.61)) * 0.24;
+  const haze = Math.exp(-4.8 * radius ** 2) * 0.23;
+  const ringA = Math.exp(-80 * Math.abs(radius - 0.61)) * 0.19;
   const ringB = Math.exp(-115 * Math.abs(radius - 0.78)) * (0.12 + 0.055 * Math.sin(Math.atan2(y, x) * 42));
-  return [0.76, 0.62, 0.35, (haze + ringA + ringB) * (1 - smoothstep(0.87, 1, radius))];
+  const cell = Math.floor((x + 1) * 53) + Math.floor((y + 1) * 42) * 109;
+  const random = Math.sin(cell * 87.4531) * 19271.330;
+  const dot = Math.max(0, (random - Math.floor(random) - .908) * 6.4);
+  const embers = dot * (1 - smoothstep(.21, 1, radius));
+  return [0.88 + embers * .15, .41 + embers * .64, .22 + embers * .44, (haze + ringA + ringB + embers) * (1 - smoothstep(0.87, 1, radius))];
 }
 
 function shader(options) {
@@ -522,9 +667,9 @@ export class ChristmasParticles {
     this.disposed = false;
     this.pendingResize = false;
     this.dirty = true;
-    this.currentPalette = paletteVectors('evergreen');
-    this.paletteTarget = paletteVectors('evergreen');
-    this.theme = 'evergreen';
+    this.currentPalette = paletteVectors('noel');
+    this.paletteTarget = paletteVectors('noel');
+    this.theme = 'noel';
     this.themeChanging = false;
 
     const pointSprite = { value: this.textures[0] };
@@ -538,7 +683,7 @@ export class ChristmasParticles {
       uDensityGain: { value: 1 }, uBloomFit: { value: 1 }, uHand: { value: 0 },
       uSpread: { value: 0 }, uSwirl: { value: 0 },
       uNeedleLow: { value: needleLow }, uNeedleHigh: { value: needleHigh },
-      uMetal: { value: metal }, uOrnament: { value: ornament }, uBloomTint: { value: bloomTint }
+      uMetal: { value: metal }, uOrnament: { value: ornament }, uBloomTint: { value: bloomTint }, uFestive: { value: 1 }
     };
     this.snowUniforms = { uTime: { value: 0 }, uPixelRatio: pixelRatio, uPointSprite: pointSprite };
     this.groundOpacity = { value: 1 };
@@ -551,14 +696,19 @@ export class ChristmasParticles {
     this.add(new THREE.Points(
       makeSnow(), shader({ uniforms: this.snowUniforms, vertexShader: snowVertex, fragmentShader: pointFragment })
     ), 1);
+    const { uFirTurn, uClipScale, uMetal, uFestive, uSpread } = this.particleUniforms;
+    this.ribbon = this.add(new THREE.Mesh(makeRibbon(), shader({
+      uniforms: { uFirTurn, uClipScale, uMetal, uFestive, uSpread },
+      vertexShader: ribbonVertex, fragmentShader: ribbonFragment, side: THREE.DoubleSide, forceSinglePass: true
+    })), 2);
     this.particles = this.add(new THREE.Points(
       makeGeometry(this.density),
       shader({ uniforms: this.particleUniforms, vertexShader: particleVertex, fragmentShader: pointFragment })
-    ), 2);
+    ), 3);
     this.star = this.add(new THREE.Mesh(
       new THREE.PlaneGeometry(1.56, 1.56),
       shader({ uniforms: { uSprite: { value: this.textures[1] }, uOpacity: this.starOpacity, uAccent: { value: metal } }, vertexShader: spriteVertex, fragmentShader: spriteFragment })
-    ), 3);
+    ), 4);
     this.star.position.set(0, STAR_Y, 1.4);
     this.effects = Object.fromEntries(Object.keys(effectDuration).map((name) => {
       const uniforms = {
@@ -567,7 +717,7 @@ export class ChristmasParticles {
       };
       const points = this.add(new THREE.Points(makeEffectGeometry(name), shader({
         uniforms, vertexShader: effectVertex, fragmentShader: pointFragment
-      })), 4);
+      })), 5);
       points.visible = false;
       return [name, { points, uniforms, start: 0 }];
     }));
@@ -702,6 +852,11 @@ export class ChristmasParticles {
     if (!this.themeChanging) return false;
     this.themeChanging = false;
     const amount = quiet ? 1 : 1 - Math.exp(-dt * 11);
+    const festive = this.particleUniforms.uFestive;
+    const target = this.theme === 'noel' ? 1 : 0;
+    festive.value += (target - festive.value) * amount;
+    if (Math.abs(festive.value - target) > .006) this.themeChanging = true;
+    else festive.value = target;
     for (const [index, shade] of this.currentPalette.entries()) {
       const goal = this.paletteTarget[index];
       shade.lerp(goal, amount);
@@ -785,6 +940,7 @@ export class ChristmasParticles {
     if (!quiet || this.dirty || moving || paletteMoving || effectPlaying) {
       const uniforms = this.particleUniforms;
       uniforms.uSpread.value = this.spread;
+      this.ribbon.visible = this.spread < .64;
       uniforms.uHand.value = this.pointerWeight;
       uniforms.uSwirl.value = Math.sin(Math.PI * this.spread) * 0.16;
       setAngle(uniforms.uFirTurn.value, this.rotation);

@@ -8,13 +8,13 @@
   <meta name="description" content="用手势唤醒一棵圣诞树，点亮藏起来的礼物。">
   <title>圣诞绽放 · Christmas Bloom</title>
   <link rel="icon" href="./assets/icon.png" type="image/png">
-  <link rel="stylesheet" href="./styles.css?v=gift-1">
+  <link rel="stylesheet" href="./styles.css?v=gift-2">
   <link rel="stylesheet" href="./gifts.css?v=gift-1">
   <link rel="stylesheet" href="./gift-lock.css?v=gift-1">
   <script>
     if (location.protocol === 'file:') location.replace('http://localhost:4173/' + location.search + location.hash);
   </script>
-  <script type="module" src="./main.js?v=gift-1"></script>
+  <script type="module" src="./main.js?v=gift-2"></script>
 </head>
 <body>
   <section class="cover" id="gift-cover" aria-labelledby="cover-title">
@@ -45,7 +45,7 @@
       </div>
     </div>
   </section>
-  <main class="experience" aria-labelledby="title" tabindex="-1" inert>
+  <main class="experience" data-theme="noel" aria-labelledby="title" tabindex="-1" inert>
     <div class="scene-atmosphere" aria-hidden="true"></div>
     <header class="top">
       <div class="brand"><i class="brand-icon" aria-hidden="true">✦</i><span>Christmas Bloom</span></div>
@@ -102,7 +102,7 @@
         <button type="button" class="effect wish-effect" id="open-wish"><i aria-hidden="true">✦</i><span>许个愿</span></button>
         <button type="button" class="effect" id="fireworks-button"><i aria-hidden="true">✺</i><span>放烟花</span></button>
         <button type="button" class="effect" id="meteor-button"><i class="comet-icon" aria-hidden="true"></i><span>流星雨</span></button>
-        <button type="button" class="effect" id="theme-toggle" title="切换配色"><i class="palette-icon" aria-hidden="true"></i><span id="theme-label">松绿</span></button>
+        <button type="button" class="effect" id="theme-toggle" aria-label="切换配色，当前圣诞彩灯" title="切换配色"><i class="palette-icon" aria-hidden="true"></i><span id="theme-label">圣诞彩灯</span></button>
       </nav>
       <section class="moves" aria-label="玩法" data-step="0">
         <div class="move current" data-step="0"><i aria-hidden="true">✊︎</i><span><strong>握拳</strong><small>旋转圣诞树</small></span></div>
