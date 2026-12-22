@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#081410">
+  <meta name="description" content="用手势唤醒一棵圣诞树，点亮藏起来的礼物。">
+  <title>圣诞绽放 · Christmas Bloom</title>
+  <link rel="icon" href="./assets/icon.png" type="image/png">
+  <link rel="stylesheet" href="./styles.css?v=gift-1">
+  <link rel="stylesheet" href="./gifts.css?v=gift-1">
+  <link rel="stylesheet" href="./gift-lock.css?v=gift-1">
+  <script>
+    if (location.protocol === 'file:') location.replace('http://localhost:4173/' + location.search + location.hash);
+  </script>
+  <script type="module" src="./main.js?v=gift-1"></script>
+</head>
+<body>
+  <section class="cover" id="gift-cover" aria-labelledby="cover-title">
+    <div class="cover-night" aria-hidden="true"></div>
+    <div class="cover-sky" aria-hidden="true"></div>
+    <div class="cover-content">
+      <button type="button" id="cover-music" class="icon-button" aria-label="音乐" aria-pressed="false" title="音乐"><i class="note-icon" aria-hidden="true">♫</i></button>
+      <div class="cover-heading">
+        <p class="cover-signature" lang="en"><span aria-hidden="true">✦</span> Christmas Bloom</p>
+        <h1 id="cover-title">给你的<br><em>圣诞礼物</em></h1>
+        <p class="cover-invitation">邀请你来这棵树下过圣诞。<br>张开手掌，看星光开成一朵花，再找找藏起来的礼盒。</p>
+      </div>
+      <div class="cover-art" aria-hidden="true">
+        <div class="cover-halo"><i></i><i></i></div>
+        <i class="cover-spark">✦</i><i class="cover-spark">✧</i><i class="cover-spark">✦</i><i class="cover-spark">✧</i>
+        <div class="envelope">
+          <div class="envelope-letter"><span>✦</span><strong lang="en">Merry Christmas</strong></div>
+          <i class="envelope-fold"></i><i class="envelope-top"></i><i class="wax-seal">✦</i>
+        </div>
+      </div>
+      <div class="cover-entry">
+        <div class="cover-options">
+          <button class="primary" id="cover-camera" type="button"><i class="camera-icon" aria-hidden="true"></i><span>打开摄像头</span></button>
+          <button class="cover-secondary" id="cover-direct" type="button">直接拆礼物 <span aria-hidden="true">↗</span></button>
+        </div>
+        <button class="text-button cover-browse" id="cover-browse" type="button">先去看圣诞树 <span aria-hidden="true">→</span></button>
+        <p class="cover-status" id="cover-status" role="status">开启摄像头可用手势，也可以点击操作。</p>
+      </div>
+    </div>
+  </section>
+  <main class="experience" aria-labelledby="title" tabindex="-1" inert>
+    <div class="scene-atmosphere" aria-hidden="true"></div>
+    <header class="top">
+      <div class="brand"><i class="brand-icon" aria-hidden="true">✦</i><span>Christmas Bloom</span></div>
+      <div class="top-controls">
+        <button type="button" id="music-toggle" class="icon-button labeled-control" aria-label="音乐" aria-pressed="false" title="音乐"><i class="note-icon" aria-hidden="true">♫</i><span>音乐</span></button>
+        <button type="button" id="fullscreen" class="icon-button fullscreen" aria-label="全屏" title="全屏"><i aria-hidden="true"></i></button>
+        <button type="button" id="camera-switch" class="icon-button camera-switch" aria-label="开启摄像头" aria-pressed="false" title="开启摄像头"><i class="camera-icon" aria-hidden="true"></i></button>
+      </div>
+    </header>
+
+    <section class="intro">
+      <h1 id="title">圣诞节<span>快乐</span></h1>
+      <p class="intro-hint">愿今夜有灯、有笑，也有好事悄悄发生。<br>握住星光，再张开手掌试试。</p>
+      <div class="launch">
+        <button class="primary" type="button" id="camera-start"><i class="camera-icon" aria-hidden="true"></i><span>开启手势</span></button>
+        <button class="text-button" type="button" id="demo"><span>点击试玩</span><span class="text-arrow" aria-hidden="true"> ↗</span></button>
+      </div>
+    </section>
+
+    <div class="world" id="world" data-state="tree" aria-label="圣诞树粒子互动场景">
+      <div class="orbital" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="world-grid" aria-hidden="true"></div>
+      <canvas class="world-canvas" id="particle-canvas" aria-hidden="true"></canvas>
+      <div class="fallback-tree" aria-hidden="true" hidden><span>✦</span><i></i><i></i><i></i><b>✿</b></div>
+      <div id="hand-reticle" class="reticle" aria-hidden="true" hidden></div>
+      <button type="button" id="gift-target" class="gift-target" aria-label="点亮惊喜礼物" hidden>
+        <span class="gift-halo" aria-hidden="true"></span><i class="target-icon" aria-hidden="true"></i>
+        <span class="target-caption" id="target-caption">移过去点亮</span>
+      </button>
+      <p id="wish-note" class="wish-note" hidden></p>
+    </div>
+
+    <aside class="tracking" aria-label="手势检测">
+      <div class="tracking-top">
+        <span><i class="status-dot" aria-hidden="true"></i> <span id="track-label">摄像头未开启</span></span>
+        <button type="button" id="landmarks-toggle" class="icon-button landmarks-toggle" aria-label="显示手部关键点" aria-pressed="true" title="显示手部关键点"><i aria-hidden="true"></i></button>
+      </div>
+      <div class="video-stage">
+        <video id="hand-video" playsinline muted autoplay></video>
+        <canvas id="hand-guide" aria-hidden="true"></canvas>
+        <div class="camera-idle" aria-hidden="true">
+          <span class="viewfinder"></span>
+          <span class="gesture-silhouette">✋︎</span>
+        </div>
+      </div>
+      <div class="tension" aria-label="手掌张开度">
+        <div class="tension-top"><span>张开度</span><output id="tension-value">—</output></div>
+        <div class="tension-bar" id="tension-bar" role="meter" aria-label="张开度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i></i></div>
+      </div>
+    </aside>
+
+    <div class="stage-dock">
+      <nav class="effects" aria-label="圣诞互动">
+        <button type="button" class="effect wish-effect" id="open-wish"><i aria-hidden="true">✦</i><span>许个愿</span></button>
+        <button type="button" class="effect" id="fireworks-button"><i aria-hidden="true">✺</i><span>放烟花</span></button>
+        <button type="button" class="effect" id="meteor-button"><i class="comet-icon" aria-hidden="true"></i><span>流星雨</span></button>
+        <button type="button" class="effect" id="theme-toggle" title="切换配色"><i class="palette-icon" aria-hidden="true"></i><span id="theme-label">松绿</span></button>
+      </nav>
+      <section class="moves" aria-label="玩法" data-step="0">
+        <div class="move current" data-step="0"><i aria-hidden="true">✊︎</i><span><strong>握拳</strong><small>旋转圣诞树</small></span></div>
+        <div class="move" data-step="1"><i aria-hidden="true">✋︎</i><span><strong>张开手掌</strong><small>绽放花朵</small></span></div>
+        <div class="move" data-step="2"><i aria-hidden="true">✦</i><span><strong>对准礼盒</strong><small>停留片刻拆礼物</small></span></div>
+        <button type="button" class="gesture-help" id="gesture-help" aria-label="查看手势指南" title="手势指南"><i aria-hidden="true">?</i></button>
+      </section>
+    </div>
+    <footer class="status-line">
+      <p id="stage-status" role="status"></p>
+    </footer>
+
+    <dialog class="festive-dialog wish-dialog" id="wish-dialog" aria-labelledby="wish-title">
+      <button class="dialog-x wish-close" type="button" aria-label="关闭许愿">×</button>
+      <span class="dialog-emblem" aria-hidden="true">✦</span>
+      <h2 id="wish-title">许个圣诞愿望</h2>
+      <form id="wish-form">
+        <label for="wish-text">把愿望写在这里</label>
+        <textarea id="wish-text" name="wish" rows="3" maxlength="120" required></textarea>
+        <button type="submit" class="primary">点亮愿望</button>
+      </form>
+    </dialog>
+
+    <dialog class="festive-dialog gesture-dialog" id="gesture-dialog" aria-labelledby="gestures-title">
+      <button class="dialog-x gesture-close" type="button" aria-label="关闭手势指南">×</button>
+      <span class="dialog-emblem" aria-hidden="true">✋︎</span>
+      <h2 id="gestures-title">手势指南</h2>
+      <dl class="gesture-list">
+        <div><i aria-hidden="true">✊︎</i><dt>握拳</dt><dd>加速旋转圣诞树</dd></div>
+        <div><i aria-hidden="true">✋︎</i><dt>张开手掌</dt><dd>绽放花朵，用食指光点对准礼盒</dd></div>
+        <div><i aria-hidden="true">✌︎</i><dt>比耶</dt><dd>放烟花</dd></div>
+        <div><i aria-hidden="true">👍︎</i><dt>竖拇指</dt><dd>切换配色</dd></div>
+        <div><i aria-hidden="true">☝︎</i><dt>食指向上</dt><dd>召唤流星雨</dd></div>
+      </dl>
+    </dialog>
+  </main>
+  <noscript>请启用 JavaScript 后打开圣诞绽放。</noscript>
+</body>
+</html>

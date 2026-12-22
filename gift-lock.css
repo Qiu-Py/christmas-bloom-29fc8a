@@ -1,0 +1,87 @@
+.gift-lock {
+  position: fixed;
+  width: min(390px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  overflow: auto;
+  padding: clamp(24px, 6vw, 37px);
+  border: 1px solid #d5b67280;
+  border-radius: 17px;
+  text-align: center;
+  color: #fff1d2;
+  background: radial-gradient(ellipse at 42% 0, #23382b, transparent 78%), #0e2018;
+  box-shadow: 0 24px 80px #020906a8, inset 0 0 0 6px #ddc3840b;
+}
+.gift-lock::backdrop { background: #04100bd9; backdrop-filter: blur(7px); }
+.gift-lock[open] { animation: gift-lock-appear .24s ease-out; }
+@keyframes gift-lock-appear { from { opacity: 0; transform: translateY(8px) scale(.98); } }
+.gift-lock-close {
+  display: grid;
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  width: 37px;
+  height: 37px;
+  place-items: center;
+  padding: 0 0 2px;
+  border: 1px solid #ddc48d40;
+  border-radius: 50%;
+  color: #eed1a1;
+  background: #eed1a10a;
+  font-size: 23px;
+  line-height: 1;
+}
+.gift-lock-close:hover { background: #eed1a126; }
+.gift-lock-emblem {
+  display: grid;
+  width: 49px;
+  height: 49px;
+  margin: 0 auto 15px;
+  place-items: center;
+  border: 1px solid #e6bb7869;
+  border-radius: 50%;
+  color: #ffdb95;
+  background: #e7b96117;
+  box-shadow: 0 0 23px #dca45322;
+}
+.gift-lock-emblem i {
+  position: relative;
+  width: 16px;
+  height: 13px;
+  margin-top: 6px;
+  border: 1.5px solid currentColor;
+  border-radius: 2px;
+  background: radial-gradient(circle, currentColor 1.5px, transparent 2px);
+}
+.gift-lock-emblem i::before {
+  position: absolute;
+  top: -9px;
+  left: 2px;
+  width: 9px;
+  height: 9px;
+  border: 1.5px solid currentColor;
+  border-bottom: 0;
+  border-radius: 9px 9px 0 0;
+  content: '';
+}
+.gift-lock h2 { margin: 0; font: 500 29px/1.26 var(--display); }
+.gift-lock-instructions { margin: 10px 0 18px; color: #c3cdc0; font-size: 13px; }
+.gift-lock-form { display: grid; gap: 8px; text-align: left; }
+.gift-lock-form label { font-size: 12px; color: #f2d8ab; }
+.gift-lock-form input {
+  width: 100%;
+  height: 46px;
+  padding: 0 12px;
+  border: 1px solid #dfbf7d69;
+  border-radius: 6px;
+  background: #091811;
+  color: #fff0cb;
+  font: 20px/1 monospace;
+  letter-spacing: .45em;
+  text-align: center;
+}
+.gift-lock-form input:focus-visible { outline: 2px solid #e7c98e; outline-offset: 2px; }
+.gift-lock-form input[aria-invalid="true"] { border-color: #e7a28a; }
+.gift-lock-form .primary { justify-content: center; margin-top: 5px; }
+.gift-lock-feedback { margin: 9px 0 0; color: #f0c2a9; font-size: 12px; }
+.gift-lock-feedback:empty { display: none; }
