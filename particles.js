@@ -1,4 +1,4 @@
-import { createWinterFir } from './winter-fir.js?v=fir5';
+import { createWinterFir } from './winter-fir.js?v=fir6';
 import * as THREE from './vendor/three.module.js';
 
 const TAU = Math.PI * 2;

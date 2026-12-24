@@ -1,7 +1,7 @@
 import { HandTracker } from './hands.js?v=pages-2';
-import { createGiftExperience } from './gifts.js?v=fir5';
-import { createGiftLock } from './gift-lock.js?v=fir5';
-import { createSoundscape } from './sound.js?v=fir5';
+import { createGiftExperience } from './gifts.js?v=fir6';
+import { createGiftLock } from './gift-lock.js?v=fir6';
+import { createSoundscape } from './sound.js?v=fir6';
 
 const experience = document.querySelector('.experience');
 const cover = document.querySelector('#gift-cover');
@@ -9,6 +9,10 @@ const coverCamera = document.querySelector('#cover-camera');
 const coverDirect = document.querySelector('#cover-direct');
 const coverStatus = document.querySelector('#cover-status');
 const world = document.querySelector('#world');
+const preview = document.querySelector('.world-preview');
+function revealScene() {
+  if (!preview.hidden) preview.hidden = true;
+}
 const target = document.querySelector('#gift-target');
 const targetCaption = document.querySelector('#target-caption');
 const reticle = document.querySelector('#hand-reticle');
@@ -227,6 +231,7 @@ function openGift() {
 }
 
 function renderInteraction({ spread }, now = performance.now()) {
+  if (!fallback) revealScene();
   const rewardOpen = isSceneModalOpen();
   const openPose = demo || hand.detected && hand.tension > .66;
   const canAim = sceneEntered && openPose && spread > .83 && !giftOpening && !rewardOpen && !waitForClose;
@@ -404,7 +409,7 @@ for (const event of ['pointerleave', 'pointercancel']) world.addEventListener(ev
 window.addEventListener('scroll', () => { pointerBounds = null; }, { capture: true, passive: true });
 
 function loadGraphics() {
-  graphicsModule ??= import('./particles.js?v=fir5');
+  graphicsModule ??= import('./particles.js?v=fir6');
   return graphicsModule;
 }
 
@@ -446,6 +451,9 @@ async function setupGraphics() {
   } catch {
     canvas.hidden = true;
     world.classList.add('flat');
+    const poster = new Image();
+    poster.onload = revealScene;
+    poster.src = './assets/winter-fir.png';
     document.querySelector('.fallback-tree').hidden = false;
     fallback = true;
   }
@@ -631,6 +639,7 @@ function toggleFan() {
   fanButton.querySelector('span').textContent = floating ? '收回挂饰' : '散开挂饰';
   for (const card of world.querySelectorAll('.postcard')) card.tabIndex = floating ? 0 : -1;
   if (graphics) graphics.unwrapped = floating;
+  updateStatus();
 }
 function openParcel() {
   if (giftOpening || isSceneModalOpen() || !sceneEntered) return;
@@ -643,7 +652,7 @@ document.querySelector('#parcel').addEventListener('click', openParcel);
 document.querySelector('#greet').addEventListener('click', () => showCard(Math.floor(Math.random() * greetings.length)));
 let drag;
 world.addEventListener('pointerdown', event => {
-  if (event.target.closest('button') || (!graphics && !fallback) || event.button !== 0) return;
+  if (event.target.closest('button') || event.button !== 0) return;
   drag = { id:event.pointerId, x:event.clientX, y:event.clientY, angle:graphics?.rotation || 0 };
   world.setPointerCapture(event.pointerId);
 });
