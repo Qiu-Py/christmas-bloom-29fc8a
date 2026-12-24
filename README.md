@@ -1,12 +1,12 @@
 # 圣诞绽放 · Christmas Bloom
 
-在这个目录运行本地服务。浏览器里打开 [localhost:4173](http://localhost:4173/)。在礼物封面选择「打开摄像头」并授权，即可进入手势舞台。选择「直接拆礼物」可打开第一份照片礼物，关闭后可在舞台上点击试玩。
+在这个目录运行本地服务。浏览器里打开 [localhost:4173](http://localhost:4173/)。在礼物封面选择「打开摄像头」并授权，即可进入手势舞台。所有入口共用同一地址，选择「直接拆礼物」会先要求填写六位密码。选择「进入雪夜」可以直接玩圣诞树。
 
 ```powershell
 python -m http.server 4173 --bind 127.0.0.1
 ```
 
-握拳让粒子树加速旋转，张开手掌让粒子变成花朵。保持张掌，移动食指光点到礼盒，停留约半秒即可打开。右侧按钮可开关关键点连线。用手机远程访问时，浏览器要求用 HTTPS 提供摄像头权限。摄像头画面在设备上处理。
+握拳让圣诞树加速旋转，张开手掌让粒子变成花朵。保持张掌，移动食指光点到礼盒，停留约半秒即可显示密码框。摄像头预览里的按钮可开关关键点连线。用手机远程访问时，浏览器要求用 HTTPS 提供摄像头权限。摄像头画面在设备上处理。
 
 ## 张开度
 
@@ -22,6 +22,6 @@ Three.js 以 `smoothstep(0.32, 0.66, tension)` 为目标绽放程度。每帧用
 
 新版浏览器在 Web Worker 中识别手部，每次只处理最新的摄像头画面，优先使用支持 SIMD 的 WebAssembly 运行库。浏览器缺少 Worker、OffscreenCanvas 或 ImageBitmap 时会回退到低频识别。打开照片或切出标签页会暂停粒子绘制和识别，回来后恢复。
 
-礼物的照片和祝福一起保存在加密的 `assets/gift-album.bin`。公开地址可以玩圣诞树。照片礼物需要收件人的专属链接和密码。刷新会重新锁定照片。
+礼物的照片和祝福一起保存在加密的 `assets/winter-gifts.bin`。公开地址可以玩圣诞树。照片礼物需要密码解锁。关闭相册或刷新页面会重新上锁。
 
 Three.js 0.160.1 和 MediaPipe Tasks Vision 0.10.21 的许可文本在 `vendor/`。内置 Hand Landmarker 模型来自 Google 的 [Gesture Recognizer float16/1 模型包](https://ai.google.dev/edge/mediapipe/solutions/vision/gesture_recognizer)。

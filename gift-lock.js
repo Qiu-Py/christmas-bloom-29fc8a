@@ -1,30 +1,13 @@
-const albumUrl = new URL('./assets/gift-album.bin', import.meta.url);
-const keyNamespace = `${location.pathname}:christmas-gift:v1`;
-const invitationPattern = /^[A-Za-z0-9_-]{43}$/;
+const albumUrl = new URL('./assets/winter-gifts.bin', import.meta.url);
 const saltLength = 16;
 const ivLength = 12;
-const iterations = 310000;
+const iterations = 600000;
 
-function readInvitation() {
-  const fragment = new URLSearchParams(location.hash.slice(1));
-  const secret = fragment.get('gift') ?? '';
-  if (invitationPattern.test(secret)) {
-    try { sessionStorage.setItem(keyNamespace, secret); } catch {}
-    history.replaceState(history.state, '', location.pathname + location.search);
-    return secret;
-  }
-  try {
-    const stored = sessionStorage.getItem(keyNamespace) ?? '';
-    if (invitationPattern.test(stored)) return stored;
-  } catch {}
-  return '';
-}
-
-async function decryptAlbum(envelope, invitation, pin) {
+async function decryptAlbum(envelope, pin) {
   const salt = envelope.subarray(0, saltLength);
   const iv = envelope.subarray(saltLength, saltLength + ivLength);
   const encrypted = envelope.subarray(saltLength + ivLength);
-  const secret = new TextEncoder().encode(`${invitation}:${pin}`);
+  const secret = new TextEncoder().encode(pin);
   const material = await crypto.subtle.importKey('raw', secret, 'PBKDF2', false, ['deriveKey']);
   const key = await crypto.subtle.deriveKey(
     { name: 'PBKDF2', salt, iterations, hash: 'SHA-256' },
@@ -38,7 +21,7 @@ async function decryptAlbum(envelope, invitation, pin) {
 }
 
 export function createGiftLock() {
-  const invitation = readInvitation();
+
   const dialog = document.createElement('dialog');
   dialog.className = 'gift-lock';
   dialog.setAttribute('aria-labelledby', 'gift-lock-title');
@@ -79,12 +62,11 @@ export function createGiftLock() {
   }
 
   function open() {
-    if (album) return Promise.resolve(true);
+    album = null;
     if (dialog.open) return Promise.resolve(false);
-    const canUnlock = Boolean(invitation && globalThis.crypto?.subtle);
+    const canUnlock = Boolean(globalThis.crypto?.subtle);
     form.hidden = !canUnlock;
-    if (!invitation) instructions.textContent = '圣诞树可以一起玩。照片礼物请用收到的专属链接打开。';
-    else if (!canUnlock) instructions.textContent = '请用支持加密功能的新版浏览器，通过 HTTPS 打开。';
+    if (!canUnlock) instructions.textContent = '请用支持加密功能的新版浏览器，通过 HTTPS 打开。';
     (document.fullscreenElement || document.body).append(dialog);
     dialog.showModal();
     if (canUnlock) field.focus();
@@ -95,10 +77,12 @@ export function createGiftLock() {
   function finish() {
     generation++;
     form.reset();
+    field.readOnly = false;
     field.removeAttribute('aria-invalid');
     feedback.textContent = '';
     submit.disabled = false;
-    resolvePrompt?.(Boolean(album));
+    resolvePrompt?.(album);
+    album = null;
     resolvePrompt = undefined;
   }
 
@@ -114,19 +98,21 @@ export function createGiftLock() {
   });
   form.addEventListener('submit', async (event) => {
     event.preventDefault();
-    if (submit.disabled || !invitation) return;
+    if (submit.disabled) return;
     const attempt = ++generation;
     const pin = field.value;
     submit.disabled = true;
+    field.readOnly = true;
     feedback.textContent = '正在解锁礼物…';
     try {
       const envelope = await getEnvelope();
-      const result = await decryptAlbum(envelope, invitation, pin);
+      const result = await decryptAlbum(envelope, pin);
       if (attempt !== generation || !dialog.open) return;
       album = result;
       dialog.close();
     } catch (error) {
       if (attempt !== generation || !dialog.open) return;
+      field.readOnly = false;
       if (error.name === 'OperationError') {
         field.setAttribute('aria-invalid', 'true');
         feedback.textContent = '密码不对，再试一次。';
@@ -142,6 +128,6 @@ export function createGiftLock() {
   return {
     open,
     isOpen: () => dialog.open,
-    getAlbum: () => album,
+    close: () => { album = null; if (dialog.open) dialog.close(); },
   };
 }

@@ -1,3 +1,4 @@
+import { createWinterFir } from './winter-fir.js?v=fir5';
 import * as THREE from './vendor/three.module.js';
 
 const TAU = Math.PI * 2;
@@ -284,6 +285,7 @@ const particleVertex = `
     float size = mix(aStyle.x, aBloomStyle.x, uSpread) * 8.0 + heroBauble * aStyle.x * (16.0 + 14.0 * uFestive);
     gl_PointSize = max(1.0, (size * (0.96 + shimmer * 0.16 + hover * 0.42) + vGlint * 2.125 * uSwirl) * uPixelRatio);
     gl_Position = vec4(p * uClipScale, 0.0, 1.0);
+    vAlpha *= smoothstep(.045,.63,uSpread);
   }
 `;
 
@@ -348,68 +350,6 @@ const snowVertex = `
     vAlpha = edge * aMotion.z * mix(twinkle, twinkle * twinkle, stars);
     vGlint = stars * 0.85;
     vBauble = 0.0;
-  }
-`;
-
-function makeRibbon() {
-  const positions = [];
-  const strand = [];
-  const indices = [];
-  const segments = 360;
-  const ribbons = 7;
-  for (let lane = 0; lane < ribbons; lane++) {
-    const offset = (lane / (ribbons - 1) - .5) * 2;
-    const first = positions.length / 3;
-    for (let index = 0; index <= segments; index++) {
-      const progress = index / segments;
-      const t = .040 + progress * .922;
-      const wave = Math.sin(progress * 25 + lane * .64);
-      const angle = t * TAU * 4.12 + .32 + offset * .16 + wave * .036;
-      const width = treeWidth(t) * (1.043 + offset * .052 + Math.sin(angle * 2.36) * .046 + wave * .020);
-      const y = FIR_BASE + t * FIR_HEIGHT + .09 + offset * (.098 - .032 * t) + wave * .030;
-      const thickness = (.010 + .012 * Math.abs(offset)) * (1 - .51 * t);
-      positions.push(Math.cos(angle) * width, y - thickness, Math.sin(angle) * width);
-      positions.push(Math.cos(angle) * width, y + thickness, Math.sin(angle) * width);
-      strand.push(-1, progress, offset, 1, progress, offset);
-      if (index < segments) {
-        const i = first + index * 2;
-        indices.push(i, i + 1, i + 2, i + 1, i + 3, i + 2);
-      }
-    }
-  }
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
-  geometry.setAttribute('aStrand', new THREE.Float32BufferAttribute(strand, 3));
-  geometry.setIndex(indices);
-  return geometry;
-}
-
-const ribbonVertex = `
-  uniform vec2 uFirTurn, uClipScale;
-  attribute vec3 aStrand;
-  varying vec3 vStrand;
-  varying float vFacing;
-  void main() {
-    float x = uFirTurn.x * position.x - uFirTurn.y * position.z;
-    float z = uFirTurn.y * position.x + uFirTurn.x * position.z;
-    gl_Position = vec4(vec2(x, position.y - z * .135) * uClipScale, 0.0, 1.0);
-    vStrand = aStrand;
-    vFacing = clamp(.64 + z * .33, .24, 1.0);
-  }
-`;
-
-const ribbonFragment = `
-  uniform vec3 uMetal;
-  uniform float uFestive, uSpread;
-  varying vec3 vStrand;
-  varying float vFacing;
-  void main() {
-    float distance = abs(vStrand.x);
-    float edge = 1.0 - smoothstep(.02, 1.0, distance);
-    float ends = smoothstep(0.0, .04, vStrand.y) * (1.0 - smoothstep(.91, 1.0, vStrand.y));
-    float opacity = ((.32 + .49 * uFestive) - abs(vStrand.z) * .16) * edge * ends * vFacing;
-    vec3 silk = mix(uMetal, vec3(1.0, .95, .89), .63 + uFestive * .27);
-    gl_FragColor = vec4(silk, opacity * (1.0 - smoothstep(.02, .64, uSpread)));
   }
 `;
 
@@ -595,7 +535,12 @@ function starStamp(x, y) {
   const rays = Math.max(Math.exp(-104 * ax - 6.4 * ay), Math.exp(-104 * ay - 5.8 * ax)) * .39;
   const light = clamp(line + diamonds + rays * .6 + silhouette);
   const opacity = (halo + line + diamonds + silhouette + rays) * (1 - smoothstep(.72, 1, radius));
-  return [1, .58 + .38 * light, .21 + .63 * light, opacity];
+  if (inside) {
+    const facet = Math.sin((Math.atan2(y,x)-Math.PI/2)*5) > 0 ? .33 : .85;
+    const glow = clamp(facet + Math.exp(-42*radius**2)*.62 + (1-smoothstep(.003,.024,closest))*.8);
+    return [1,.65+.35*glow,.18+.8*glow,1];
+  }
+  return [1, .7 + .3 * light, .36 + .63 * light, opacity];
 }
 
 function groundStamp(x, y) {
@@ -630,17 +575,20 @@ function setAngle(vector, angle) {
 export class ChristmasParticles {
   constructor({ canvas, stage = canvas, count = DEFAULT_COUNT, onFrame = null }) {
     this.renderer = new THREE.WebGLRenderer({
-      canvas, alpha: true, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance'
+      canvas, alpha: true, antialias: true, depth: true, stencil: false, powerPreference: 'high-performance'
     });
     this.renderer.setClearColor(0x000000, 0);
     this.scene = new THREE.Scene();
+    this.fir = createWinterFir(this.scene);
+    this.expansion = 0;
+    this.unwrapped = false;
     this.camera = new THREE.OrthographicCamera(-3, 3, 3, -3, 0.1, 30);
     this.camera.position.z = 9;
     this.canvas = canvas;
     this.stage = stage;
     this.onFrame = onFrame;
     this.assets = [];
-    this.textures = [bakeStamp(31, 31, pointStamp), bakeStamp(129, 129, starStamp), bakeStamp(193, 81, groundStamp)];
+    this.textures = [bakeStamp(31, 31, pointStamp), bakeStamp(257, 257, starStamp), bakeStamp(193, 81, groundStamp)];
     this.reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
     this.control = { tension: 0, detected: false, x: 0.5, y: 0.5 };
     this.pointer = { active: false, x: 0.5, y: 0.5 };
@@ -667,9 +615,9 @@ export class ChristmasParticles {
     this.disposed = false;
     this.pendingResize = false;
     this.dirty = true;
-    this.currentPalette = paletteVectors('noel');
-    this.paletteTarget = paletteVectors('noel');
-    this.theme = 'noel';
+    this.currentPalette = paletteVectors('evergreen');
+    this.paletteTarget = paletteVectors('evergreen');
+    this.theme = 'evergreen';
     this.themeChanging = false;
 
     const pointSprite = { value: this.textures[0] };
@@ -683,7 +631,7 @@ export class ChristmasParticles {
       uDensityGain: { value: 1 }, uBloomFit: { value: 1 }, uHand: { value: 0 },
       uSpread: { value: 0 }, uSwirl: { value: 0 },
       uNeedleLow: { value: needleLow }, uNeedleHigh: { value: needleHigh },
-      uMetal: { value: metal }, uOrnament: { value: ornament }, uBloomTint: { value: bloomTint }, uFestive: { value: 1 }
+      uMetal: { value: metal }, uOrnament: { value: ornament }, uBloomTint: { value: bloomTint }, uFestive: { value: 0 }
     };
     this.snowUniforms = { uTime: { value: 0 }, uPixelRatio: pixelRatio, uPointSprite: pointSprite };
     this.groundOpacity = { value: 1 };
@@ -696,11 +644,6 @@ export class ChristmasParticles {
     this.add(new THREE.Points(
       makeSnow(), shader({ uniforms: this.snowUniforms, vertexShader: snowVertex, fragmentShader: pointFragment })
     ), 1);
-    const { uFirTurn, uClipScale, uMetal, uFestive, uSpread } = this.particleUniforms;
-    this.ribbon = this.add(new THREE.Mesh(makeRibbon(), shader({
-      uniforms: { uFirTurn, uClipScale, uMetal, uFestive, uSpread },
-      vertexShader: ribbonVertex, fragmentShader: ribbonFragment, side: THREE.DoubleSide, forceSinglePass: true
-    })), 2);
     this.particles = this.add(new THREE.Points(
       makeGeometry(this.density),
       shader({ uniforms: this.particleUniforms, vertexShader: particleVertex, fragmentShader: pointFragment })
@@ -709,6 +652,8 @@ export class ChristmasParticles {
       new THREE.PlaneGeometry(1.56, 1.56),
       shader({ uniforms: { uSprite: { value: this.textures[1] }, uOpacity: this.starOpacity, uAccent: { value: metal } }, vertexShader: spriteVertex, fragmentShader: spriteFragment })
     ), 4);
+    this.star.material.blending = THREE.NormalBlending;
+    this.star.material.uniforms.uAccent.value = new THREE.Vector3(1,1,.91);
     this.star.position.set(0, STAR_Y, 1.4);
     this.effects = Object.fromEntries(Object.keys(effectDuration).map((name) => {
       const uniforms = {
@@ -747,12 +692,12 @@ export class ChristmasParticles {
       this.pendingResize = true;
       return;
     }
-    const { width: stageWidth, height } = this.stage.getBoundingClientRect();
+    const stageWidth = this.stage.clientWidth, height = this.stage.clientHeight;
     if (!stageWidth || !height) return;
     // The stage may be much wider than the fir or flower. Keep the software
     // renderer from presenting empty transparent margins every frame.
     const crop = this.software && this.stage !== this.canvas;
-    const width = crop ? Math.min(stageWidth, height * 0.94) : stageWidth;
+    const width = crop ? Math.min(stageWidth, height * 1.46) : stageWidth;
     if (crop) {
       this.canvas.style.width = width + 'px';
       this.canvas.style.left = (stageWidth - width) / 2 + 'px';
@@ -778,10 +723,10 @@ export class ChristmasParticles {
   applyQuality() {
     if (!this.width || !this.height) return;
     const area = this.width * this.height;
-    const pixelBudget = this.software ? 425000 : 1300000;
+    const pixelBudget = this.software ? 650000 : 1550000;
     const scaleLimit = this.software ? 0.96 : 1.45;
     const nativeScale = Math.min(devicePixelRatio || 1, scaleLimit, Math.sqrt(pixelBudget / area));
-    const pixelRatio = Math.max(0.50, nativeScale * 0.84 ** this.quality);
+    const pixelRatio = Math.max(0.68, nativeScale * 0.84 ** this.quality);
     this.renderer.setDrawingBufferSize(this.width, this.height, pixelRatio);
     this.particleUniforms.uPixelRatio.value = pixelRatio * clamp(this.height / 530, 0.79, 1.14);
 
@@ -870,7 +815,7 @@ export class ChristmasParticles {
     if (!this.effectPlaying) return false;
     this.effectTime += dt;
     this.effectPlaying = false;
-    const starY = THREE.MathUtils.lerp(STAR_Y, -0.027, this.spread) / this.bounds.y;
+    const starY = THREE.MathUtils.lerp(STAR_Y*(1-.28*this.expansion), -0.027, this.spread) / this.bounds.y;
     for (const [name, { points, uniforms, start }] of this.effectList) {
       if (!points.visible) continue;
       const elapsed = this.effectTime - start;
@@ -908,10 +853,15 @@ export class ChristmasParticles {
     this.frame = 0;
     if (this.paused || this.disposed) return;
     const frameMs = now - (this.lastTime || now - 16.67);
-    const dt = Math.min(0.05, frameMs / 1000);
+    const dt = Math.min(0.09, frameMs / 1000);
     this.lastTime = now;
     const quiet = this.reducedMotion.matches;
     if (!quiet) this.tuneQuality(now, frameMs);
+    const goal = this.unwrapped ? 1 : 0;
+    if (Math.abs(this.expansion - goal) > .0005) {
+      this.expansion += (goal - this.expansion) * (quiet ? 1 : 1 - Math.exp(-dt * 4.8));
+      this.dirty = true;
+    }
     const previousSpread = this.spread;
     const previousWeight = this.pointerWeight;
     const previousFingerX = this.finger.x;
@@ -940,7 +890,11 @@ export class ChristmasParticles {
     if (!quiet || this.dirty || moving || paletteMoving || effectPlaying) {
       const uniforms = this.particleUniforms;
       uniforms.uSpread.value = this.spread;
-      this.ribbon.visible = this.spread < .64;
+      this.particles.visible = this.spread > .045;
+      this.fir.update({
+        theme:this.theme, turn:this.rotation, time:this.time, spread:this.spread,
+        expansion:this.expansion, bufferHeight:this.canvas.height, halfHeight:this.bounds.y, halfWidth:this.bounds.x
+      });
       uniforms.uHand.value = this.pointerWeight;
       uniforms.uSwirl.value = Math.sin(Math.PI * this.spread) * 0.16;
       setAngle(uniforms.uFirTurn.value, this.rotation);
@@ -951,8 +905,8 @@ export class ChristmasParticles {
       this.snowUniforms.uTime.value = this.time;
       this.groundOpacity.value = 1 - this.spread * 0.74;
       this.starOpacity.value = 1 - this.spread * 0.38;
-      this.star.position.y = THREE.MathUtils.lerp(STAR_Y, -0.027, this.spread);
-      this.star.scale.setScalar(THREE.MathUtils.lerp(1, 0.91, this.spread) * (0.96 + 0.04 * Math.sin(this.time * 2.4) + 0.10 * fist));
+      this.star.position.y = THREE.MathUtils.lerp(STAR_Y*(1-.28*this.expansion), -0.027, this.spread);
+      this.star.scale.setScalar(THREE.MathUtils.lerp(.91-.18*this.expansion, 0.76, this.spread) * (0.96 + 0.04 * Math.sin(this.time * 2.4) + 0.10 * fist));
       this.renderer.render(this.scene, this.camera);
       this.dirty = false;
     }
@@ -975,6 +929,7 @@ export class ChristmasParticles {
       this.canvas.style.left = '';
       this.canvas.style.right = '';
     }
+    this.fir.dispose();
     this.renderer.dispose();
   }
 }

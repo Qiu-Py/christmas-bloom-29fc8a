@@ -1,4 +1,4 @@
-export function createGiftExperience({ onClose, onOpen, getAlbum } = {}) {
+export function createGiftExperience({ onClose, onOpen } = {}) {
   const dialog = document.createElement('dialog');
   dialog.className = 'gift-overlay';
   dialog.setAttribute('aria-labelledby', 'gift-overlay-title');
@@ -92,9 +92,10 @@ export function createGiftExperience({ onClose, onOpen, getAlbum } = {}) {
     renderGift();
   }
 
-  function open() {
+  function open(groups) {
     if (dialog.open) return false;
-    collections = getAlbum?.();
+    collections = groups;
+    collection = 0;
     if (!Array.isArray(collections) || !collections.length) return false;
     resetZoom();
     (document.fullscreenElement || document.body).append(dialog);
@@ -118,7 +119,13 @@ export function createGiftExperience({ onClose, onOpen, getAlbum } = {}) {
     resetZoom(true);
   });
   dialog.addEventListener('close', () => {
-    if (!dialog.open) onClose?.();
+    if (dialog.open) return;
+    collections = null;
+    resetZoom();
+    photos.replaceChildren();
+    note.textContent = '';
+    album.hidden = true;
+    onClose?.();
   });
   dialog.addEventListener('click', (event) => {
     if (event.target === dialog) close();
@@ -130,5 +137,17 @@ export function createGiftExperience({ onClose, onOpen, getAlbum } = {}) {
     }
   });
 
+  let touch;
+  dialog.addEventListener('touchstart', (event) => {
+    touch = event.touches.length === 1 ? event.touches[0] : null;
+  }, {passive: true});
+  dialog.addEventListener('touchend', (event) => {
+    if (!touch || event.touches.length || !collections) return;
+    const end = event.changedTouches[0];
+    const dx = end.clientX - touch.clientX;
+    const dy = end.clientY - touch.clientY;
+    touch = null;
+    if (Math.abs(dx) > 55 && Math.abs(dy) < Math.abs(dx) * .5) cycle(dx < 0 ? 1 : -1);
+  }, {passive: true});
   return { open, close, isOpen: () => dialog.open };
 }

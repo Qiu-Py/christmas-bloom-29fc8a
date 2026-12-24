@@ -1,7 +1,7 @@
 import { HandTracker } from './hands.js?v=pages-2';
-import { createGiftExperience } from './gifts.js?v=gift-1';
-import { createGiftLock } from './gift-lock.js?v=gift-1';
-import { createSoundscape } from './sound.js?v=gift-1';
+import { createGiftExperience } from './gifts.js?v=fir5';
+import { createGiftLock } from './gift-lock.js?v=fir5';
+import { createSoundscape } from './sound.js?v=fir5';
 
 const experience = document.querySelector('.experience');
 const cover = document.querySelector('#gift-cover');
@@ -12,8 +12,11 @@ const world = document.querySelector('#world');
 const target = document.querySelector('#gift-target');
 const targetCaption = document.querySelector('#target-caption');
 const reticle = document.querySelector('#hand-reticle');
-const demoButton = document.querySelector('#demo');
-const cameraButton = document.querySelector('#camera-start');
+const demoButton = document.querySelector('#blossom');
+const fanButton = document.querySelector('#fan');
+const cardDialog = document.querySelector('#postcard-dialog');
+let floating=false;
+
 const cameraSwitch = document.querySelector('#camera-switch');
 const trackLabel = document.querySelector('#track-label');
 const stageStatus = document.querySelector('#stage-status');
@@ -24,7 +27,7 @@ const video = document.querySelector('#hand-video');
 const guide = document.querySelector('#hand-guide');
 const guideContext = guide.getContext('2d');
 const landmarksToggle = document.querySelector('#landmarks-toggle');
-const steps = [...document.querySelectorAll('.move')];
+
 const musicButtons = [...document.querySelectorAll('#cover-music, #music-toggle')];
 const themeButton = document.querySelector('#theme-toggle');
 const themeLabel = document.querySelector('#theme-label');
@@ -33,8 +36,8 @@ const gestureDialog = document.querySelector('#gesture-dialog');
 const wishField = document.querySelector('#wish-text');
 const wishNote = document.querySelector('#wish-note');
 const themes = [
-  ['noel', '圣诞彩灯'], ['champagne', '香槟暖金'],
-  ['aurora', '极光冰蓝'], ['evergreen', '圣诞松绿'],
+  ['evergreen', '圣诞松绿'], ['champagne', '香槟暖金'],
+  ['aurora', '极光冰蓝'], ['noel', '圣诞彩灯'],
 ];
 const sound = createSoundscape();
 const handLines = [
@@ -60,7 +63,7 @@ let percent = -1;
 let fallbackSpread = 0;
 let fallback = false;
 let fallbackFrame = 0;
-let step = -1;
+
 let sceneEntered = false;
 let worldWidth = 0;
 let worldHeight = 0;
@@ -81,7 +84,7 @@ let firedGesture = '';
 let gestureCooldown = 0;
 
 const giftLock = createGiftLock();
-const gifts = createGiftExperience({ getAlbum: giftLock.getAlbum, onClose: finishGift });
+const gifts = createGiftExperience({ onClose: finishGift });
 
 const tracker = new HandTracker({
   video,
@@ -102,10 +105,10 @@ const tracker = new HandTracker({
     if (!sceneEntered) {
       cover.dataset.camera = state;
       coverCamera.disabled = on;
-      coverCamera.querySelector('span').textContent = starting ? '正在开启…' : '打开摄像头';
+      coverCamera.querySelector('span').textContent = starting ? '正在开启…' : '打开摄像头玩手势';
       coverStatus.textContent = connected ? '摄像头已开启。' : message;
     }
-    cameraButton.querySelector('span').textContent = on ? '关闭手势' : '开启手势';
+
     const title = on ? '关闭摄像头' : '开启摄像头';
     cameraSwitch.setAttribute('aria-label', title);
     cameraSwitch.setAttribute('aria-pressed', String(on));
@@ -120,7 +123,7 @@ const tracker = new HandTracker({
 function setDemo(open) {
   demo = open;
   bloomSince = null;
-  demoButton.querySelector('span').textContent = open ? '收拢花朵' : '点击试玩';
+  demoButton.querySelector('span').textContent = open ? '收拢' : '开花';
   demoButton.setAttribute('aria-pressed', String(open));
   syncControl();
 }
@@ -141,20 +144,12 @@ function syncControl() {
   const text = visibleAmount === null ? '—' : visibleAmount + '%';
   if (tensionValue.value !== text) tensionValue.value = text;
   if (reticle.hidden === looking) reticle.hidden = !looking;
+  if (looking && tension > .66 && floating) toggleFan();
   if (looking) {
     reticle.style.transform = `translate3d(${x * worldWidth}px, ${y * worldHeight}px, 0)`;
   }
 }
 
-function setStep(value) {
-  if (step === value) return;
-  step = value;
-  for (const [index, element] of steps.entries()) {
-    element.classList.toggle('current', index === value);
-    if (index === value) element.setAttribute('aria-current', 'step');
-    else element.removeAttribute('aria-current');
-  }
-}
 
 function updateStatus() {
   const captured = isGiftModalOpen() || giftOpening;
@@ -170,9 +165,11 @@ function updateStatus() {
   } else if (demo) {
     message = '花朵正在绽放…';
   } else if (cameraState === 'active') {
-    message = hand.detected ? '' : '把一只手放进画面。';
+    message = hand.detected ? '握拳转动，张开手掌让圣诞树开花。' : '把一只手放进画面。';
   } else if (cameraState !== 'idle') {
     message = cameraMessage;
+  } else {
+    message = floating ? '选一张贺卡，读一份冬日祝福' : fallback ? '轻点圣诞树抽贺卡，点礼盒拆礼物' : '拖动旋转圣诞树，轻点挂饰抽贺卡';
   }
   if (stageStatus.textContent !== message) stageStatus.textContent = message;
 }
@@ -189,7 +186,7 @@ function isGiftModalOpen() {
 }
 
 function isSceneModalOpen() {
-  return isGiftModalOpen() || wishDialog.open || gestureDialog.open;
+  return isGiftModalOpen() || wishDialog.open || gestureDialog.open || cardDialog.open;
 }
 
 function finishGift() {
@@ -208,7 +205,8 @@ async function showGift() {
   const unlocked = giftLock.open();
   syncControl();
   syncPlayback();
-  if (!await unlocked || !gifts.open()) {
+  const album = await unlocked;
+  if (!album || !gifts.open(album)) {
     finishGift();
     return;
   }
@@ -231,12 +229,12 @@ function openGift() {
 function renderInteraction({ spread }, now = performance.now()) {
   const rewardOpen = isSceneModalOpen();
   const openPose = demo || hand.detected && hand.tension > .66;
-  const canAim = openPose && spread > .83 && !giftOpening && !rewardOpen && !waitForClose;
+  const canAim = sceneEntered && openPose && spread > .83 && !giftOpening && !rewardOpen && !waitForClose;
   if (canAim) bloomSince ??= now;
   else bloomSince = null;
 
   const ready = bloomSince !== null && now - bloomSince > 235;
-  const targetVisible = ready || giftOpening && !rewardOpen;
+  const targetVisible = ready || giftOpening && !target.hidden && !rewardOpen;
   if (target.hidden === targetVisible) {
     target.hidden = !targetVisible;
     targetBounds = null;
@@ -245,7 +243,7 @@ function renderInteraction({ spread }, now = performance.now()) {
   if (world.dataset.state !== shape) world.dataset.state = shape;
   const hint = demo ? '点亮礼盒' : '移过去点亮';
   if (targetCaption.textContent !== hint) targetCaption.textContent = hint;
-  setStep(ready || giftOpening || rewardOpen ? 2 : spread > .13 || hand.detected && hand.tension >= .32 ? 1 : 0);
+
 
   if (ready && hand.detected && !demo) {
     targetBounds ??= { x: target.offsetLeft, y: target.offsetTop, radius: target.offsetWidth * .72 };
@@ -315,9 +313,9 @@ function enterScene(direct = false) {
   sceneEntered = true;
   sound.cue('invitation');
   if (direct && cameraState !== 'idle') tracker.stop();
-  if (direct) setDemo(true);
+  if (direct) giftOpening = true;
   experience.inert = false;
-  if (!direct) void setupGraphics();
+  if (!graphics) void setupGraphics();
   cover.inert = true;
   cover.classList.add('leaving');
   experience.focus({ preventScroll: true });
@@ -340,9 +338,10 @@ document.querySelector('#cover-browse').addEventListener('click', () => {
   enterScene();
 });
 
-cameraButton.addEventListener('click', toggleCamera);
+
 cameraSwitch.addEventListener('click', toggleCamera);
 demoButton.addEventListener('click', () => {
+  if (floating) toggleFan();
   if (cameraState === 'active' || cameraState === 'requesting' || cameraState === 'loading') tracker.stop();
   waitForClose = false;
   setDemo(!demo);
@@ -405,7 +404,7 @@ for (const event of ['pointerleave', 'pointercancel']) world.addEventListener(ev
 window.addEventListener('scroll', () => { pointerBounds = null; }, { capture: true, passive: true });
 
 function loadGraphics() {
-  graphicsModule ??= import('./particles.js?v=gift-2');
+  graphicsModule ??= import('./particles.js?v=fir5');
   return graphicsModule;
 }
 
@@ -443,8 +442,10 @@ async function setupGraphics() {
     const { ChristmasParticles } = await loadGraphics();
     graphics = new ChristmasParticles({ canvas, stage: world, count, onFrame: renderInteraction });
     graphics.setTheme(themes[themeIndex][0]);
+    graphics.unwrapped = floating;
   } catch {
     canvas.hidden = true;
+    world.classList.add('flat');
     document.querySelector('.fallback-tree').hidden = false;
     fallback = true;
   }
@@ -528,7 +529,7 @@ function updateGesture(observation) {
 }
 
 function showPanel(dialog) {
-  if (isSceneModalOpen()) return;
+  if (isSceneModalOpen() || giftOpening) return;
   dialog.showModal();
   syncControl();
   syncPlayback();
@@ -581,24 +582,104 @@ document.querySelector('#wish-form').addEventListener('submit', (event) => {
   hangWish(wish);
   wishDialog.close();
   playEffect('wish', '愿望挂上树了。');
+  window.setTimeout(() => graphics?.playEffect('fireworks'), 390);
 });
-for (const [dialog, closeSelector] of [[wishDialog, '.wish-close'], [gestureDialog, '.gesture-close']]) {
+for (const [dialog, closeSelector] of [[wishDialog, '.wish-close'], [gestureDialog, '.gesture-close'], [cardDialog, '.card-close']]) {
   dialog.querySelector(closeSelector).addEventListener('click', () => dialog.close());
   dialog.addEventListener('close', () => { syncControl(); syncPlayback(); });
 }
 
-const night = cover.querySelector('.cover-night');
-let starSeed = 19841225;
-function starRandom() {
-  starSeed = (Math.imul(starSeed, 1664525) + 1013904223) >>> 0;
-  return starSeed / 4294967296;
+
+const greetings = [
+  ['平安夜','愿今晚的风轻一点，回家的路亮一点。'],
+  ['第一场雪','愿你等的雪，刚好落在有空散步的那天。'],
+  ['小确幸','祝你每次买到的草莓，最甜那颗都在最后。'],
+  ['新年愿望','愿新一年，有说走就走的小旅行，也有睡到自然醒的周末。'],
+  ['暖冬','愿你有热乎的晚饭、晒过太阳的被子，和聊不完的开心事。'],
+  ['圣诞快乐','祝今天的你，拆到喜欢的礼物，见到想见的人。']
+];
+let currentCard = 0;
+function showCard(page) {
+  currentCard = (page + greetings.length) % greetings.length;
+  const [title, message] = greetings[currentCard];
+  cardDialog.querySelector('h2').textContent = title;
+  cardDialog.querySelector('p').textContent = message;
+  cardDialog.querySelector('output').textContent = (currentCard + 1) + ' / ' + greetings.length;
+  cardDialog.dataset.paper = String(currentCard % 3);
+  if (!cardDialog.open) showPanel(cardDialog);
 }
-for (let index = 0; index < 76; index++) {
-  const star = document.createElement('i');
-  const x = starRandom() * 100;
-  const y = starRandom() * 100;
-  const size = .7 + starRandom() ** 3 * 2.2;
-  const alpha = .17 + starRandom() * .53;
-  star.style.cssText = '--x:' + x + '%;--y:' + y + '%;--size:' + size + 'px;--alpha:' + alpha;
-  night.append(star);
+cardDialog.querySelector('.earlier').onclick = () => showCard(currentCard - 1);
+cardDialog.querySelector('.later').onclick = () => showCard(currentCard + 1);
+cardDialog.addEventListener('keydown', event => {
+  if (event.key === 'ArrowRight') showCard(currentCard + 1);
+  if (event.key === 'ArrowLeft') showCard(currentCard - 1);
+});
+greetings.forEach(([title], index) => {
+  const card = document.createElement('button');
+  card.type = 'button';
+  card.className = 'postcard card-' + index;
+  card.textContent = title;
+  card.onclick = () => showCard(index);
+  card.tabIndex = -1;
+  world.append(card);
+});
+function toggleFan() {
+  if (demo) setDemo(false);
+  floating = !floating;
+  world.classList.toggle('fanned', floating);
+  fanButton.setAttribute('aria-pressed', String(floating));
+  fanButton.querySelector('span').textContent = floating ? '收回挂饰' : '散开挂饰';
+  for (const card of world.querySelectorAll('.postcard')) card.tabIndex = floating ? 0 : -1;
+  if (graphics) graphics.unwrapped = floating;
 }
+function openParcel() {
+  if (giftOpening || isSceneModalOpen() || !sceneEntered) return;
+  giftOpening = true;
+  waitForClose = hand.detected;
+  void showGift();
+}
+fanButton.addEventListener('click', toggleFan);
+document.querySelector('#parcel').addEventListener('click', openParcel);
+document.querySelector('#greet').addEventListener('click', () => showCard(Math.floor(Math.random() * greetings.length)));
+let drag;
+world.addEventListener('pointerdown', event => {
+  if (event.target.closest('button') || (!graphics && !fallback) || event.button !== 0) return;
+  drag = { id:event.pointerId, x:event.clientX, y:event.clientY, angle:graphics?.rotation || 0 };
+  world.setPointerCapture(event.pointerId);
+});
+world.addEventListener('pointermove', event => {
+  if (drag?.id !== event.pointerId || !graphics) return;
+  graphics.rotation = drag.angle + (event.clientX - drag.x) * .012;
+  graphics.dirty = true;
+});
+world.addEventListener('pointerup', event => {
+  if (drag?.id !== event.pointerId) return;
+  const moved = Math.hypot(event.clientX - drag.x, event.clientY - drag.y);
+  drag = null;
+  if (moved > 7) return;
+  const box = world.getBoundingClientRect();
+  const x = event.clientX - box.left - box.width / 2;
+  const y = event.clientY - box.top;
+  const unit = Math.min(box.height / 5.34,box.width / 3.78);
+  const px=x/unit, py=(box.height/2-y)/unit;
+  const parcel = graphics?.fir.hitGift(px,py) || (!floating && py<=-1.7 && py>=-2.48 && Math.abs(px)<1.62);
+  if (!demo && parcel) openParcel();
+  else if (!demo && (floating || Math.abs(px)<1.57 && Math.abs(py)<2.5)) showCard(currentCard + 1);
+  else actions.meteor();
+});
+world.addEventListener('lostpointercapture', () => { drag = null; });
+window.addEventListener('pagehide', () => { giftLock.close(); gifts.close(); });
+const snow = document.querySelector('.skyfall');
+for (let i = 0; i < (innerWidth > 760 ? 118 : 58); i++) {
+  const flake = document.createElement('i');
+  const speed = 13 + Math.random() * 19;
+  flake.textContent = i % 5 === 0 ? '❄' : i % 3 === 0 ? '✧' : '•';
+  flake.style.setProperty('--x', (Math.random() * 102 - 5) + '%');
+  flake.style.setProperty('--y', (reducedMotion.matches ? Math.random() * 99 : 0) + '%');
+  flake.style.setProperty('--size', (i % 5 === 0 ? 12 + Math.random() * (innerWidth > 760 ? 35 : 18) : 5 + Math.random() * 10) + 'px');
+  flake.style.setProperty('--opacity', Math.random() * .5 + .18);
+  flake.style.setProperty('--speed', speed + 's');
+  flake.style.setProperty('--delay', -speed * Math.random() + 's');
+  snow.append(flake);
+}
+void setupGraphics();
