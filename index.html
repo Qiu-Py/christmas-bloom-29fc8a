@@ -17,8 +17,8 @@
   <link rel="modulepreload" href="./vendor/three.module.js">
   <link rel="modulepreload" href="./particles.js?v=fir6">
   <link rel="modulepreload" href="./winter-fir.js?v=fir6">
-  <script type="module" src="./main.js?v=fir6"></script>
-  <link rel="stylesheet" href="./winter.css?v=fir6">
+  <script type="module" src="./main.js?v=gesture8"></script>
+  <link rel="stylesheet" href="./winter.css?v=gesture8">
 </head>
 <body>
   <section class="cover" id="gift-cover" aria-labelledby="cover-title">
@@ -31,11 +31,13 @@
         <p class="cover-invitation">今晚有雪，有烟花，还有一棵会开花的圣诞树。<br>转一转树，看看我在树下藏了什么。</p>
       </div>
       <div class="cover-entry">
+        <button class="primary gesture-entry" id="cover-camera" type="button" aria-describedby="cover-status">
+          <i class="camera-icon" aria-hidden="true"></i><span>打开摄像头玩手势</span>
+        </button>
         <div class="cover-options">
-          <button class="primary" id="cover-browse" type="button">进入雪夜 <span aria-hidden="true">→</span></button>
-          <button class="cover-secondary" id="cover-direct" type="button">直接拆礼物 <span aria-hidden="true">↗</span></button>
+          <button class="text-button" id="cover-browse" type="button">进入雪夜 <span aria-hidden="true">→</span></button>
+          <button class="text-button" id="cover-direct" type="button">直接拆礼物 <span aria-hidden="true">↗</span></button>
         </div>
-        <button class="text-button cover-browse" id="cover-camera" type="button"><i class="camera-icon" aria-hidden="true"></i><span>打开摄像头玩手势</span></button>
         <p class="cover-status" id="cover-status" role="status">逛圣诞树无需密码，拆礼物时再输入。</p>
       </div>
     </div>
@@ -47,7 +49,7 @@
       <div class="top-controls"><button type="button" class="gesture-help" id="gesture-help" aria-label="查看手势指南" title="手势指南"><i aria-hidden="true">?</i></button>
         <button type="button" id="music-toggle" class="icon-button labeled-control" aria-label="音乐" aria-pressed="false" title="音乐"><i class="note-icon" aria-hidden="true">♫</i><span>音乐</span></button>
         <button type="button" id="fullscreen" class="icon-button fullscreen" aria-label="全屏" title="全屏"><i aria-hidden="true"></i></button>
-        <button type="button" id="camera-switch" class="icon-button camera-switch" aria-label="开启摄像头" aria-pressed="false" title="开启摄像头"><i class="camera-icon" aria-hidden="true"></i></button>
+        <button type="button" id="camera-switch" class="icon-button camera-switch" aria-label="开启手势，打开摄像头" aria-pressed="false" title="开启手势，打开摄像头"><i class="camera-icon" aria-hidden="true"></i><span>开启手势</span></button>
       </div>
     </header>
 

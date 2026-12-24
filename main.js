@@ -110,10 +110,13 @@ const tracker = new HandTracker({
       cover.dataset.camera = state;
       coverCamera.disabled = on;
       coverCamera.querySelector('span').textContent = starting ? '正在开启…' : '打开摄像头玩手势';
-      coverStatus.textContent = connected ? '摄像头已开启。' : message;
+      coverStatus.textContent = connected ? '摄像头已开启。' : state === 'idle' ? '逛圣诞树无需密码，拆礼物时再输入。' : message;
     }
 
-    const title = on ? '关闭摄像头' : '开启摄像头';
+    const action = starting ? '取消开启' : connected ? '关闭手势' : '开启手势';
+    const title = starting ? '取消开启摄像头' : connected ? '关闭手势，关闭摄像头' : '开启手势，打开摄像头';
+    cameraSwitch.querySelector('span').textContent = action;
+    cameraSwitch.dataset.busy = String(starting);
     cameraSwitch.setAttribute('aria-label', title);
     cameraSwitch.setAttribute('aria-pressed', String(on));
     cameraSwitch.title = title;

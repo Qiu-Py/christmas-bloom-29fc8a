@@ -252,3 +252,65 @@
   .experience[inert] .world{inset:2vh 0 2vh 38vw}
   .experience .world .postcard{z-index:3}
 }
+
+/* A single, full-width gesture button above the two manual entries. */
+#gift-cover .cover-entry {
+  width:min(100%,328px);display:flex;flex-direction:column;
+  align-items:stretch;gap:10px;text-align:center;
+}
+#cover-camera, .top-controls #camera-switch:has(span) {
+  display:inline-flex;align-items:center;justify-content:center;gap:12px;
+  background:linear-gradient(115deg,#fff1be 0%,#ffd378 66%,#f7bc59 100%);
+  border:1px solid #ffedab;border-radius:999px;color:#362008;
+  font-weight:700;white-space:nowrap;
+  box-shadow:inset 0 1px 0 #fff8de,0 4px 22px #ffbd5142;
+}
+#cover-camera {width:100%;padding:0 12px;min-height:56px;font-size:18px;letter-spacing:.04em}
+#cover-camera .camera-icon {width:19px;height:14px;border-width:2px;border-radius:3px}
+#cover-camera .camera-icon::after {width:8px;height:10px;left:calc(100% + 2px);top:0}
+#cover-camera:disabled {opacity:.85;cursor:progress}
+#gift-cover .cover-options {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0}
+#gift-cover .cover-options button {
+  display:flex;justify-content:center;align-items:center;gap:6px;
+  min-width:0;min-height:43px;padding:0 4px;
+  font-size:14px;color:#ffedc2;border:1px solid #ffda8e77;
+  border-radius:999px;background:#08272880;
+}
+#gift-cover .cover-options span {color:#ffe0a1}
+#gift-cover .cover-status {margin:0 auto;min-height:18px;font-size:12px;line-height:1.5;text-align:center;color:#d0e4da}
+#gift-cover[data-camera="error"] .cover-status {color:#ffd4bd}
+.top-controls #camera-switch:has(span) {width:auto;min-width:104px;gap:8px;padding:0 13px;font-size:14px}
+.top-controls #camera-switch[aria-pressed="true"] {background:#0c3731;border-color:#8be9be;color:#dbffea;box-shadow:none}
+@media(hover:hover){
+  #cover-camera:enabled:hover {filter:brightness(1.09);box-shadow:0 5px 28px #ffbd5163}
+  #gift-cover .cover-options button:hover {background:#ffecbf1f}
+}
+@media(max-width:760px){
+  #gift-cover .cover-content {align-items:center;min-height:100dvh;gap:0}
+  #gift-cover .cover-entry {width:min(100%,318px);gap:8px;align-self:center;flex:none}
+  #cover-camera {min-height:50px;font-size:17px}
+  #gift-cover .cover-options button {min-height:39px;font-size:13px}
+  #gift-cover .cover-status {font-size:11px}
+  .experience[inert] .world {bottom:max(148px,calc(env(safe-area-inset-bottom) + 134px))}
+  .top-controls #camera-switch:has(span) {padding:0 9px;min-width:0;gap:6px;font-size:12px}
+  .experience .brand {font-size:15px;gap:3px;letter-spacing:0;white-space:nowrap}
+  .experience {--side:10px}
+  .top-controls {gap:4px}
+  .top .brand-icon {width:18px;font-size:21px}
+}
+@media(max-width:365px){
+  .top .brand-icon {display:none}
+  .experience .brand {font-size:13px;letter-spacing:-.025em}
+  .top-controls .icon-button:not(#camera-switch),.top-controls #gesture-help {width:32px;min-width:32px;min-height:32px;height:32px}
+  .top-controls {gap:3px}
+  .experience {--side:8px}
+  #gift-cover .cover-content {padding-inline:12px}
+}
+@media(max-height:520px) and (orientation:landscape){
+  #gift-cover .cover-content {min-height:0}
+  #gift-cover .cover-entry {width:min(100%,267px);gap:5px}
+  #cover-camera {min-height:42px;font-size:15px}
+  #gift-cover .cover-options button {min-height:32px;font-size:12px}
+  #gift-cover .cover-status {font-size:10px;min-height:15px}
+  .experience[inert] .world {inset:4px 0 6px 38%}
+}
